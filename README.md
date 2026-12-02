@@ -84,6 +84,15 @@ used to re-fetch jobs already imported.
 `muteHttpExceptions: true` is load-bearing: without it Apps Script throws on any non-2xx and discards the
 response body, taking the problem details and the credit headers with it.
 
+## Welcome dialog
+
+The first time a user who is not connected opens either menu item, `openSidebar()` also opens
+`Welcome.html` as a modal dialog over the sidebar (880 × 520): an animated three-step explainer, one for
+jobs and one for hiring signals. It opens by itself once per user (user property `JOBO_WELCOME_SEEN`);
+**See how it works** in the sidebar opens it again through `showWelcome()`. Its button closes the dialog,
+and first opens the other product's sidebar when the user switched tabs. `Welcome.html` is an Apps Script
+template for two values, `data-view` and `data-connected` on the body. It needs no extra scope.
+
 ## Hiring Signals
 
 **Import hiring signals…** opens the same sidebar as **Import jobs…**, on its signals view: one file, so the
@@ -208,7 +217,7 @@ verbatim, and the sidebar's one scriptlet). Everything else needs a real deploym
 Not proven outside the fakes: `HtmlService.createTemplateFromFile` evaluating the whole sidebar with the
 inlined combobox; `setNumberFormat("@")` keeping a seven-decimal `created_at` exactly as text;
 `getActiveRange()` and `getActiveSheet()` from a sidebar call returning what the user has selected and
-open; and the signals view's markup and script, which no test runs.
+open; and the markup and script of the signals view and of the welcome dialog, which no test runs.
 
 Sign in with Jobo is covered against scripted fakes only: the authorization URL, the challenge for a known
 verifier, self-registration, and every outcome of the callback. It has never run in Apps Script. To check

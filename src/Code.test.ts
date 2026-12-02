@@ -35,6 +35,7 @@ import {
   saveApiKey,
   showSidebar,
   showSignalsSidebar,
+  showWelcome,
   signalTypeGroups,
   signalsReadBound,
   startSignIn,
@@ -1095,6 +1096,8 @@ describe("hiring signals: sidebar", () => {
       },
     };
     g.SpreadsheetApp = { getUi: () => ({ showSidebar: () => undefined }) };
+    // Connected, so the welcome dialog stays out of it.
+    g.PropertiesService = { getUserProperties: () => ({ getProperty: () => "jbe_test_key" }) };
 
     showSidebar();
     showSignalsSidebar();
@@ -1102,6 +1105,74 @@ describe("hiring signals: sidebar", () => {
     assert.deepEqual(shown, [
       { file: "Sidebar", view: "jobs", title: "Career Site Jobs" },
       { file: "Sidebar", view: "signals", title: "Hiring Signals" },
+    ]);
+  });
+
+  /** The Apps Script UI, recording what was opened, over a user's stored properties. */
+  function fakeUi(stored: Record<string, string>) {
+    const opened: string[] = [];
+    const properties = new Map(Object.entries(stored));
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.HtmlService = {
+      createTemplateFromFile: (file: string) => {
+        const template: Record<string, unknown> = {};
+        template.evaluate = () => {
+          const output = {
+            page: () => `${file}:${String(template.view)}`,
+            setTitle: () => output,
+            setWidth: () => output,
+            setHeight: () => output,
+          };
+          return output;
+        };
+        return template;
+      },
+    };
+    g.SpreadsheetApp = {
+      getUi: () => ({
+        showSidebar: (html: { page: () => string }) => opened.push(`sidebar ${html.page()}`),
+        showModalDialog: (html: { page: () => string }, title: string) => opened.push(`dialog ${html.page()} "${title}"`),
+      }),
+    };
+    g.PropertiesService = {
+      getUserProperties: () => ({
+        getProperty: (key: string) => properties.get(key) ?? null,
+        setProperty: (key: string, value: string) => properties.set(key, value),
+      }),
+    };
+    return opened;
+  }
+
+  it("opens the welcome dialog over the sidebar the first time only, on the sidebar's view", () => {
+    const opened = fakeUi({});
+
+    showSignalsSidebar();
+    showSidebar();
+
+    assert.deepEqual(opened, [
+      "sidebar Sidebar:signals",
+      'dialog Welcome:signals "Career Site Jobs for Sheets"',
+      "sidebar Sidebar:jobs",
+    ]);
+  });
+
+  it("does not open the welcome dialog for a user who is already connected", () => {
+    const opened = fakeUi({ JOBO_API_KEY: "jbe_test_key" });
+
+    showSidebar();
+
+    assert.deepEqual(opened, ["sidebar Sidebar:jobs"]);
+  });
+
+  it("opens the welcome dialog again when the sidebar asks for it", () => {
+    const opened = fakeUi({ JOBO_API_KEY: "jbe_test_key", JOBO_WELCOME_SEEN: "1" });
+
+    showWelcome("signals");
+    showWelcome("something else");
+
+    assert.deepEqual(opened, [
+      'dialog Welcome:signals "Career Site Jobs for Sheets"',
+      'dialog Welcome:jobs "Career Site Jobs for Sheets"',
     ]);
   });
 
@@ -1820,6 +1891,16 @@ describe("built sidebar", () => {
     // The template engine runs a scriptlet tag wherever it appears, inlined code included.
     assert.equal(sidebar.split("<?").length - 1, 1);
     assert.ok(sidebar.includes('<body data-view="<?= view ?>">'));
+  });
+});
+
+describe("built welcome dialog", () => {
+  it("is a template with two scriptlets, both escaped, on the body", () => {
+    const welcome = readFileSync(new URL("../dist/Welcome.html", import.meta.url), "utf8");
+
+    assert.equal(welcome.split("<?").length - 1, 2);
+    assert.ok(welcome.includes('<body data-view="<?= view ?>" data-connected="<?= connected ?>">'));
+    assert.ok(!welcome.includes("@inline:"), "every marker was replaced");
   });
 });
 

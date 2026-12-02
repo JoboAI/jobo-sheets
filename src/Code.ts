@@ -68,6 +68,8 @@ declare const ScriptApp: GoogleAppsScript.Script.ScriptApp;
 const API_KEY_PROPERTY = "JOBO_API_KEY";
 /** The signed-in account's email, kept only to say who is connected. Absent for a pasted key. */
 const ACCOUNT_EMAIL_PROPERTY = "JOBO_ACCOUNT_EMAIL";
+/** Set once the welcome dialog has opened for this user, so it opens on its own only once. */
+const WELCOME_SEEN_PROPERTY = "JOBO_WELCOME_SEEN";
 const BASE_URL = "https://connect.jobo.world";
 const MAX_ATTEMPTS = 3;
 
@@ -348,6 +350,31 @@ function openSidebar(view: "jobs" | "signals"): void {
   template.view = view;
   const html = template.evaluate().setTitle(view === "signals" ? "Hiring Signals" : "Career Site Jobs");
   SpreadsheetApp.getUi().showSidebar(html);
+
+  // The first time, the welcome dialog opens over the sidebar, which is then
+  // waiting on its sign-in screen when the dialog closes.
+  const properties = PropertiesService.getUserProperties();
+  if (!properties.getProperty(API_KEY_PROPERTY) && !properties.getProperty(WELCOME_SEEN_PROPERTY)) {
+    properties.setProperty(WELCOME_SEEN_PROPERTY, "1");
+    openWelcome(view);
+  }
+}
+
+/** The welcome dialog's size: wide enough for its diagram, short enough for a 13-inch laptop. */
+const WELCOME_WIDTH = 880;
+const WELCOME_HEIGHT = 520;
+
+/**
+ * How the add-on works, as an animated explainer in a dialog. Welcome.html is
+ * a template for the same reason Sidebar.html is: the view it opens on.
+ */
+function openWelcome(view: "jobs" | "signals"): void {
+  const template = HtmlService.createTemplateFromFile("Welcome");
+  template.view = view;
+  // Its button leads to sign-in, or straight to importing for someone connected.
+  template.connected = PropertiesService.getUserProperties().getProperty(API_KEY_PROPERTY) ? "true" : "false";
+  const html = template.evaluate().setWidth(WELCOME_WIDTH).setHeight(WELCOME_HEIGHT);
+  SpreadsheetApp.getUi().showModalDialog(html, "Career Site Jobs for Sheets");
 }
 
 export function showSidebar(): void {
@@ -356,6 +383,11 @@ export function showSidebar(): void {
 
 export function showSignalsSidebar(): void {
   openSidebar("signals");
+}
+
+/** The sidebar's "See how it works" links: the welcome dialog again, on the sidebar's view. */
+export function showWelcome(view?: string): void {
+  openWelcome(view === "signals" ? "signals" : "jobs");
 }
 
 // ── Called from the sidebar ──────────────────────────────────────────────────
@@ -1900,6 +1932,7 @@ globals.onOpen = onOpen;
 globals.onInstall = onInstall;
 globals.showSidebar = showSidebar;
 globals.showSignalsSidebar = showSignalsSidebar;
+globals.showWelcome = showWelcome;
 globals.getSettings = getSettings;
 globals.saveApiKey = saveApiKey;
 globals.getConnectionStatus = getConnectionStatus;

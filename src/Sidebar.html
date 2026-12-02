@@ -301,10 +301,15 @@
     </style>
   </head>
   <body data-view="<?= view ?>">
+    <!-- Shown when the first server call fails, so the sidebar is never blank. -->
+    <div class="status err" id="bootError" style="display: none"></div>
     <div id="setup" style="display: none">
       <p class="eyebrow">Connection</p>
       <h2>Connect to Jobo</h2>
-      <p class="hint">Sign in with your Jobo account. Sign-in opens in a new tab.</p>
+      <p class="hint">
+        Sign in with your Jobo account. Sign-in opens in a new tab.
+        <button class="link" data-how-it-works style="margin: 0">See how it works</button>
+      </p>
       <!-- A link, not a script redirect: a sidebar cannot navigate the top
            window. It has no href until the server returns the sign-in URL. -->
       <a class="primary" id="signIn" role="link" aria-disabled="true" target="_blank" rel="noopener">Sign in with Jobo</a>
@@ -486,6 +491,8 @@
     <div id="account" style="display: none">
       <hr />
       <p class="hint" id="connectedAs" style="margin: 0"></p>
+      <button class="link" data-how-it-works>See how it works</button>
+      <br />
       <button class="link" id="disconnect">Disconnect</button>
       <p class="hint" style="margin: 8px 0 0">
         Disconnect removes the key from this add-on. If you signed in with Jobo, it also revokes that key and
@@ -980,6 +987,13 @@
         armSignIn();
       });
 
+      // The welcome dialog again, on the import this sidebar is showing.
+      Array.prototype.forEach.call(document.querySelectorAll('[data-how-it-works]'), function (link) {
+        link.addEventListener('click', function () {
+          serverCall('showWelcome', VIEW).catch(function () { /* nothing to show: the sidebar works without it */ });
+        });
+      });
+
       el('checkSignIn').addEventListener('click', function () {
         checkConnection(signInRun)
           .then(function (done) {
@@ -1074,7 +1088,17 @@
           });
       });
 
-      serverCall('getSettings').then(show);
+      serverCall('getSettings').then(show).catch(function (err) {
+        // google.script.run fails this way when the browser is signed in to
+        // several Google accounts and the first one is not the one the add-on
+        // runs as: the call goes out as the wrong account and is refused.
+        var box = el('bootError');
+        box.textContent = 'Career Site Jobs could not reach its server' +
+          (err && err.message ? ' (' + err.message + ')' : '') +
+          '. If you are signed in to more than one Google account, open this ' +
+          'sheet in a window signed in to one account only, then try again.';
+        box.style.display = '';
+      });
     </script>
   </body>
 </html>

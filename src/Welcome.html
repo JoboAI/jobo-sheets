@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top" />
+    <style>
+      /* @inline:tokens.css */
+
+      /*
+       * The welcome dialog: what the add-on does, as the animated explainer
+       * the Jobo dashboard opens setup with (Jobo.Enterprise.Web,
+       * components/intro and components/onboarding). A window on a colour
+       * field, a diagram that fills in as its steps pass, and the steps in
+       * words underneath, whose progress bars are the loop's clock.
+       *
+       * The colour field and the window's shadow are the one exception to the
+       * component contract in tokens.css, as they are in the dashboard:
+       * colour as atmosphere behind one window. Everything else stays flat
+       * and square.
+       *
+       * The parts of the diagram are only ever faded and moved, never added
+       * or removed, so the dialog keeps its size from the first step to the
+       * last.
+       *
+       * This file is an Apps Script template for two values, printed into
+       * data attributes on the body: the view the dialog opens on, and
+       * whether the user is connected. Keep scriptlet tags out of everything
+       * else, comments included, since the template engine runs them wherever
+       * they appear.
+       */
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: var(--jobo-font-sans);
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--jobo-ink-800);
+        background: #fff;
+        overflow: auto;
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font-family: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--jobo-ring);
+        outline-offset: 2px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .mono {
+        font-family: var(--jobo-font-mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--jobo-ink-600);
+        margin: 0;
+      }
+
+      /* ── The dialog ─────────────────────────────────────────────────── */
+
+      .wl {
+        --ease: cubic-bezier(0.25, 1, 0.5, 1);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        height: 100%;
+        min-height: 500px;
+        padding: 2px;
+      }
+      /* The words arrive from just below, once, as a step of setup does. */
+      .wl-head,
+      .wl-steps,
+      .wl-actions {
+        animation: wl-rise 0.45s var(--ease) both;
+      }
+      .wl-steps {
+        animation-delay: 120ms;
+      }
+      .wl-actions {
+        animation-delay: 200ms;
+      }
+      @keyframes wl-rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .wl-head {
+        display: flex;
+        flex-shrink: 0;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .wl-head .mono {
+        margin-bottom: 6px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: var(--jobo-ink-900);
+      }
+
+      /* Which of the two imports the picture is about. */
+      .wl-tabs {
+        display: flex;
+        flex-shrink: 0;
+        gap: 8px;
+      }
+      .wl-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 12px 0 5px;
+        border: 1px solid var(--jobo-ink-300);
+        border-radius: 0;
+        background: #fff;
+        color: var(--jobo-ink-900);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color var(--jobo-transition), background-color var(--jobo-transition);
+      }
+      .wl-tab:hover {
+        border-color: var(--jobo-ink-500);
+      }
+      .wl-tab[aria-pressed="true"] {
+        border-color: var(--jobo-brand);
+        background: #fbf9ff;
+      }
+      .wl-tab__icon {
+        display: flex;
+        width: 24px;
+        height: 24px;
+        align-items: center;
+        justify-content: center;
+        background: var(--jobo-brand-tint);
+        color: var(--jobo-brand);
+        transition: background-color var(--jobo-transition), color var(--jobo-transition);
+      }
+      .wl-tab[aria-pressed="true"] .wl-tab__icon {
+        background: var(--jobo-brand);
+        color: #fff;
+      }
+      .wl-tab svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* ── Colour field ───────────────────────────────────────────────────
+         The dashboard's light field (.intro-field--light in main.css): the
+         palette at full strength along the lower edge, running up into white
+         with faint graph paper in it, film grain on top, drifting slowly. */
+
+      .tone-tide {
+        --if-a: #6d5cff;
+        --if-b: #8fd3ff;
+        --if-c: #a8f0e6;
+        --if-d: #3b2fe0;
+      }
+      .tone-ember {
+        --if-a: #8a5cff;
+        --if-b: #ff9fb8;
+        --if-c: #ffb37a;
+        --if-d: #5b2fe8;
+      }
+      .field {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0;
+        padding: 18px 28px 26px;
+        background: #fff;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      .field::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image:
+          linear-gradient(90deg, rgba(227, 227, 227, 0.45) 1px, transparent 1px),
+          linear-gradient(rgba(227, 227, 227, 0.45) 1px, transparent 1px);
+        background-size: 28px 28px;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+        pointer-events: none;
+      }
+      .field::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        mix-blend-mode: soft-light;
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      /* Holds one layer per palette, so a change of tone fades instead of cutting. */
+      .field__layers {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      .field__bg {
+        position: absolute;
+        inset: -25%;
+        background:
+          radial-gradient(48% 62% at 14% 92%, var(--if-d) 0%, transparent 100%),
+          radial-gradient(46% 56% at 52% 96%, var(--if-b) 0%, transparent 100%),
+          radial-gradient(48% 64% at 88% 90%, var(--if-c) 0%, transparent 100%),
+          radial-gradient(42% 50% at 34% 98%, var(--if-a) 0%, transparent 100%);
+        animation: field-drift 26s ease-in-out infinite alternate;
+        animation-play-state: paused;
+        transition: opacity 0.7s ease-out;
+        will-change: transform;
+      }
+      .field.is-live .field__bg {
+        animation-play-state: running;
+      }
+      .field__bg.is-entering {
+        opacity: 0;
+      }
+      @keyframes field-drift {
+        0% {
+          transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1);
+        }
+        100% {
+          transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08);
+        }
+      }
+
+      /* The window arrives tipped back and low, then settles flat. */
+      .field__settle,
+      .scene {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+      }
+      .field__settle {
+        transform-origin: 50% 100%;
+      }
+      .field__settle.is-settling {
+        animation: field-settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes field-settle {
+        from {
+          opacity: 0;
+          transform: perspective(1400px) translateY(28px) rotateX(7deg) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* Square, like every surface here; the shadow is what lifts it. */
+      .window {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        background: #fff;
+        box-shadow:
+          0 0 0 1px rgba(13, 21, 36, 0.06),
+          0 2px 4px rgba(13, 21, 36, 0.05),
+          0 28px 56px -20px rgba(38, 20, 120, 0.45);
+        overflow: hidden;
+      }
+      .window__bar {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 34px;
+        padding: 0 4px 0 14px;
+        border-bottom: 1px solid var(--jobo-ink-200);
+        background: var(--jobo-ink-50);
+      }
+      .window__bar .mono {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .window__meta {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 6px;
+      }
+      .counter {
+        font-variant-numeric: tabular-nums;
+      }
+      .counter b {
+        font-weight: 400;
+        color: var(--jobo-ink-900);
+      }
+      .icon-button {
+        display: inline-flex;
+        width: 26px;
+        height: 26px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--jobo-ink-700);
+        cursor: pointer;
+        transition: background-color var(--jobo-transition), color var(--jobo-transition);
+      }
+      .icon-button:hover {
+        background: var(--jobo-ink-100);
+        color: var(--jobo-ink-900);
+      }
+      .icon-button svg {
+        width: 13px;
+        height: 13px;
+      }
+      .icon-button[aria-pressed="false"] .icon-play,
+      .icon-button[aria-pressed="true"] .icon-pause {
+        display: none;
+      }
+      /* Blueprint dots under the diagram: a flat pattern, not a gradient. */
+      .window__body {
+        position: relative;
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='1' height='1' fill='%23e3e3e3'/%3E%3C/svg%3E");
+      }
+
+      /* ── The diagram ────────────────────────────────────────────────────
+         Its root carries the step it is on (data-step) and everything inside
+         reacts to that, with the dashboard's vocabulary (explainer.css):
+           .xp-at-N    hidden until step N, rises in when it starts, then stays
+           [data-on]   a part with two states, switched from the script
+           .xp-swap    two labels in one place, the second replacing the first
+           .xp-loop    a part that moves for as long as its step lasts */
+
+      .xp-root {
+        --xp-ease: cubic-bezier(0.25, 1, 0.5, 1);
+      }
+      .xp-root[data-playing="false"] .xp-loop {
+        animation-play-state: paused !important;
+      }
+      .xp-at-1,
+      .xp-at-2 {
+        transition: opacity 0.3s ease-out;
+      }
+      .xp-root[data-step="0"] .xp-at-1,
+      .xp-root[data-step="0"] .xp-at-2,
+      .xp-root[data-step="1"] .xp-at-2 {
+        opacity: 0;
+      }
+      .xp-root[data-step="1"] .xp-at-1,
+      .xp-root[data-step="2"] .xp-at-2 {
+        animation: xp-rise 0.5s var(--xp-ease) both;
+        animation-delay: var(--xp-delay, 0ms);
+      }
+      @keyframes xp-rise {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .xp-swap {
+        display: inline-grid;
+        justify-items: end;
+      }
+      .xp-swap > * {
+        grid-area: 1 / 1;
+        transition: opacity 0.25s ease-out;
+      }
+      .xp-swap > :last-child,
+      .xp-swap[data-on="true"] > :first-child {
+        opacity: 0;
+      }
+      .xp-swap[data-on="true"] > * {
+        transition-delay: var(--xp-delay, 0ms);
+      }
+      .xp-swap[data-on="true"] > :last-child {
+        opacity: 1;
+      }
+      /* A part that is there from the start and shows after a beat. */
+      .xp-reveal {
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+      }
+      .xp-reveal[data-on="true"] {
+        opacity: 1;
+        transform: none;
+        transition: opacity 0.3s ease-out, transform 0.5s var(--xp-ease);
+        transition-delay: var(--xp-delay, 0ms);
+      }
+
+      .diagram {
+        display: grid;
+        flex: 1;
+        grid-template-columns: minmax(0, 1.05fr) 30px minmax(0, 1.05fr) 30px minmax(0, 1.2fr);
+        grid-template-rows: minmax(0, 1fr);
+        min-width: 0;
+        padding: 14px;
+      }
+
+      /* One zone: quiet until the story reaches it, purple while it is the one
+         being explained, and it keeps what it gained afterwards. */
+      .zone {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border: 1px solid var(--jobo-ink-200);
+        background: #fff;
+        transition: border-color 0.3s ease-out;
+      }
+      .zone[data-state="active"] {
+        border-color: var(--jobo-brand);
+      }
+      .zone__head {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--jobo-ink-200);
+      }
+      .zone__dot {
+        flex-shrink: 0;
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--jobo-ink-300);
+        transition: background-color 0.3s ease-out;
+      }
+      .zone[data-state="active"] .zone__dot {
+        background: var(--jobo-brand);
+      }
+      .zone[data-state="done"] .zone__dot {
+        background: var(--jobo-success-fg);
+      }
+      .zone__head .mono {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: color 0.3s ease-out;
+      }
+      .zone:not([data-state="idle"]) .zone__head .mono {
+        color: var(--jobo-ink-900);
+      }
+      .zone__meta {
+        flex-shrink: 0;
+        margin-left: auto;
+      }
+      .zone__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        padding: 10px;
+        transition: opacity 0.3s ease-out;
+      }
+      .zone__body--flush {
+        padding: 0;
+      }
+      .zone[data-state="idle"] .zone__body {
+        opacity: 0.5;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 6px;
+        background: var(--jobo-ink-100);
+        color: var(--jobo-ink-700);
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 16px;
+        white-space: nowrap;
+      }
+      .badge--ok {
+        background: var(--jobo-success-tint);
+        color: var(--jobo-success-fg);
+      }
+      .badge svg {
+        width: 11px;
+        height: 11px;
+      }
+      .meta {
+        margin-top: 0;
+        margin-bottom: 0;
+        font-family: var(--jobo-font-mono);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--jobo-ink-600);
+        white-space: nowrap;
+      }
+      .meta b {
+        font-weight: 400;
+        color: var(--jobo-ink-900);
+      }
+
+      /* The add-on's own controls, drawn small. */
+      .mock-button {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        background: var(--jobo-ink-950);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 500;
+        transition: background-color 0.25s ease-out;
+      }
+      .mock-button[data-on="true"] {
+        background: var(--jobo-brand);
+      }
+      .mock-button--end {
+        margin-top: auto;
+      }
+      .mock-label {
+        margin: 0 0 3px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--jobo-ink-900);
+      }
+      .mock-field {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--jobo-ink-300);
+        font-size: 12px;
+        color: var(--jobo-ink-800);
+        white-space: nowrap;
+        overflow: hidden;
+        transition: border-color 0.25s ease-out, box-shadow 0.25s ease-out;
+      }
+      .mock-field[data-on="true"] {
+        border-color: var(--jobo-ring);
+        box-shadow: 0 0 0 1px var(--jobo-ring);
+      }
+      .mock-field .placeholder {
+        color: var(--jobo-ink-400);
+      }
+      .mock-field #typed:not(:empty) ~ .placeholder {
+        display: none;
+      }
+      .caret {
+        flex-shrink: 0;
+        width: 1px;
+        height: 14px;
+        margin: 0 1px;
+        background: var(--jobo-ink-900);
+        opacity: 0;
+      }
+      .xp-root[data-step="1"] .caret {
+        animation: caret-blink 1s steps(1) infinite;
+      }
+      @keyframes caret-blink {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        background: var(--jobo-ink-100);
+        font-size: 11px;
+        color: var(--jobo-ink-800);
+        white-space: nowrap;
+      }
+      .chip span {
+        font-family: var(--jobo-font-mono);
+        font-size: 10px;
+        color: var(--jobo-ink-600);
+      }
+      .note {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin: 8px 0 0;
+        font-size: 11px;
+        color: var(--jobo-ink-600);
+      }
+      .note svg {
+        flex-shrink: 0;
+        width: 11px;
+        height: 11px;
+        color: var(--jobo-brand);
+      }
+      .rule {
+        margin: 10px 0 8px;
+        border-top: 1px solid var(--jobo-ink-200);
+      }
+      .mono-row {
+        margin: 4px 0 0;
+        padding: 5px 8px;
+        border: 1px solid var(--jobo-ink-200);
+        background: var(--jobo-ink-50);
+        font-family: var(--jobo-font-mono);
+        font-size: 11px;
+        color: var(--jobo-ink-800);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* The line between two zones: purple once they are joined, and carrying
+         packets while rows move across it. */
+      .connector {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .connector__track {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 1px;
+      }
+      .connector__line {
+        position: absolute;
+        inset: 0;
+        background: var(--jobo-ink-300);
+      }
+      .connector__line--fill {
+        background: var(--jobo-brand);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.2s ease-out;
+      }
+      .connector[data-reached="true"] .connector__line--fill {
+        transform: scaleX(1);
+        transition: transform 0.5s var(--xp-ease);
+      }
+      .connector__tip {
+        position: absolute;
+        top: -3px;
+        right: 1px;
+        width: 7px;
+        height: 7px;
+        border-top: 1px solid var(--jobo-ink-300);
+        border-right: 1px solid var(--jobo-ink-300);
+        transform: rotate(45deg);
+        transition: border-color 0.3s ease-out 0.2s;
+      }
+      .connector[data-reached="true"] .connector__tip {
+        border-color: var(--jobo-brand);
+      }
+      .connector__packet {
+        position: absolute;
+        top: -2px;
+        left: 0;
+        width: 5px;
+        height: 5px;
+        background: var(--jobo-brand);
+        opacity: 0;
+      }
+      .connector[data-active="true"] .connector__packet {
+        animation: connector-packet 1.5s linear infinite;
+      }
+      .connector__packet:nth-of-type(4) {
+        animation-delay: 0.5s !important;
+      }
+      .connector__packet:nth-of-type(5) {
+        animation-delay: 1s !important;
+      }
+      @keyframes connector-packet {
+        0% {
+          opacity: 0;
+          transform: translateX(0);
+        }
+        15%,
+        80% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translateX(22px);
+        }
+      }
+
+      /* A spreadsheet, drawn small: column letters, row numbers, cells, tabs. */
+      .sheet {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        font-size: 10.5px;
+        color: var(--jobo-ink-800);
+      }
+      .sheet__row {
+        display: grid;
+        flex-shrink: 0;
+        grid-template-columns: 18px minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 0.8fr);
+        height: 20px;
+        border-bottom: 1px solid var(--jobo-ink-200);
+      }
+      .sheet__row > span {
+        min-width: 0;
+        padding: 0 5px;
+        border-right: 1px solid var(--jobo-ink-200);
+        line-height: 19px;
+        overflow: hidden;
+      }
+      .sheet__row > span:last-child {
+        border-right: 0;
+      }
+      .sheet__row > span > b {
+        display: block;
+        font-weight: 400;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sheet__row--head > span > b {
+        font-weight: 600;
+        color: var(--jobo-ink-900);
+      }
+      .sheet__row--letters {
+        height: 15px;
+      }
+      .sheet__row--letters > span,
+      .sheet__row > .sheet__num {
+        padding: 0;
+        background: var(--jobo-ink-50);
+        font-family: var(--jobo-font-mono);
+        font-size: 9px;
+        color: var(--jobo-ink-500);
+        text-align: center;
+      }
+      .sheet__row--letters > span {
+        line-height: 14px;
+      }
+      .sheet__tabs {
+        display: flex;
+        flex-shrink: 0;
+        height: 22px;
+        margin-top: auto;
+        border-top: 1px solid var(--jobo-ink-200);
+        background: var(--jobo-ink-50);
+      }
+      .sheet__tab {
+        display: flex;
+        align-items: center;
+        padding: 0 9px;
+        border-right: 1px solid var(--jobo-ink-200);
+        color: var(--jobo-ink-600);
+        white-space: nowrap;
+      }
+      .sheet__tab--new {
+        background: #fff;
+        box-shadow: inset 0 -2px 0 var(--jobo-brand);
+        color: var(--jobo-ink-900);
+        font-weight: 600;
+      }
+
+      /* ── The steps, in words ────────────────────────────────────────────
+         One per step of the diagram. The bar of the step on show is the
+         loop's clock: when it has played to its end, the next step starts. */
+
+      .wl-steps {
+        display: grid;
+        flex-shrink: 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .wl-step {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .wl-step__bar {
+        position: relative;
+        display: block;
+        height: 2px;
+        background: var(--jobo-ink-200);
+        overflow: hidden;
+      }
+      .wl-step__fill {
+        position: absolute;
+        inset: 0;
+        background: var(--jobo-brand);
+      }
+      .wl-step__fill--playing {
+        transform-origin: left;
+        animation: wl-step-progress 5.5s linear both;
+      }
+      .wl-step__fill--held {
+        animation-play-state: paused;
+      }
+      @keyframes wl-step-progress {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      .wl-step__num {
+        display: block;
+        margin-top: 9px;
+        font-family: var(--jobo-font-mono);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.05em;
+        color: var(--jobo-ink-600);
+        transition: color var(--jobo-transition);
+      }
+      .wl-step__title {
+        display: block;
+        margin-top: 2px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--jobo-ink-700);
+        transition: color var(--jobo-transition);
+      }
+      .wl-step[aria-current="step"] .wl-step__num {
+        color: var(--jobo-brand);
+      }
+      .wl-step[aria-current="step"] .wl-step__title,
+      .wl-step:hover .wl-step__title {
+        color: var(--jobo-ink-900);
+      }
+      /* Tall enough for two lines, so the buttons below do not move. */
+      .wl-step__text {
+        display: block;
+        min-height: 35px;
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--jobo-ink-600);
+      }
+
+      .wl-actions {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .wl-actions p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--jobo-ink-600);
+      }
+      button.primary {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 16px;
+        border: 1px solid var(--jobo-ink-950);
+        border-radius: 0;
+        background: var(--jobo-ink-950);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color var(--jobo-transition), border-color var(--jobo-transition);
+      }
+      button.primary:hover {
+        border-color: var(--jobo-brand);
+        background: var(--jobo-brand);
+      }
+      button.primary:active {
+        border-color: var(--jobo-brand-deep);
+        background: var(--jobo-brand-deep);
+      }
+      button.primary:disabled {
+        border-color: var(--jobo-ink-200);
+        background: var(--jobo-ink-100);
+        color: var(--jobo-ink-400);
+        cursor: default;
+      }
+      button.primary svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* With reduced motion nothing plays: the dialog opens on the last step,
+         where the picture is complete, and steps change only when picked. */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        #pause {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body data-view="<?= view ?>" data-connected="<?= connected ?>">
+    <main class="wl">
+      <header class="wl-head">
+        <div>
+          <p class="mono">Welcome</p>
+          <h1>Live jobs and hiring signals, straight into your sheet</h1>
+        </div>
+        <div class="wl-tabs" role="group" aria-label="What to import">
+          <button type="button" class="wl-tab" data-product="jobs" aria-pressed="true">
+            <span class="wl-tab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                <rect width="20" height="14" x="2" y="6" rx="2" />
+              </svg>
+            </span>
+            Jobs
+          </button>
+          <button type="button" class="wl-tab" data-product="signals" aria-pressed="false">
+            <span class="wl-tab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+                <path d="M4 6h.01" />
+                <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
+                <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
+                <path d="M12 18h.01" />
+                <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="m13.41 10.59 5.66-5.66" />
+              </svg>
+            </span>
+            Hiring signals
+          </button>
+        </div>
+      </header>
+
+      <figure class="field is-live" id="field">
+        <figcaption class="sr-only" id="stageLabel"></figcaption>
+        <span class="field__layers" id="layers"><span class="field__bg tone-tide"></span></span>
+        <div class="field__settle is-settling" id="settle">
+          <div class="scene" id="scene">
+            <div class="window">
+              <div class="window__bar">
+                <p class="mono" id="stageTitle"></p>
+                <div class="window__meta">
+                  <p class="mono counter" aria-hidden="true"><b id="stepNow">01</b> / 03</p>
+                  <button type="button" class="icon-button" id="pause" aria-label="Pause animation" title="Pause animation" aria-pressed="false">
+                    <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="14" y="4" width="4" height="16" rx="1" />
+                      <rect x="6" y="4" width="4" height="16" rx="1" />
+                    </svg>
+                    <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="6 3 20 12 6 21 6 3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Hidden from screen readers: the caption above says what it
+                   shows, and the steps below carry it in words. -->
+              <div class="window__body">
+                <div class="diagram xp-root" id="diagram" data-step="0" data-playing="true" aria-hidden="true">
+                  <div class="zone" id="zoneAccount" data-state="active">
+                    <div class="zone__head">
+                      <span class="zone__dot"></span>
+                      <span class="mono">Jobo account</span>
+                      <span class="zone__meta xp-swap" id="accountBadge" data-on="false">
+                        <span class="badge">Not connected</span>
+                        <span class="badge badge--ok">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          Connected
+                        </span>
+                      </span>
+                    </div>
+                    <div class="zone__body">
+                      <div class="mock-button" id="signInMock" data-on="false">Sign in with Jobo</div>
+                      <p class="note">Opens in a new tab</p>
+                      <div class="rule"></div>
+                      <p class="meta">Connected as</p>
+                      <p class="mono-row xp-reveal" id="accountRow" data-on="false">you@company.com</p>
+                      <p class="note xp-reveal" id="accountNote" data-on="false" style="--xp-delay: 250ms">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                        No API key to copy
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="connector" id="connectorFilters" data-reached="false" data-active="false">
+                    <span class="connector__track">
+                      <span class="connector__line"></span>
+                      <span class="connector__line connector__line--fill"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__tip"></span>
+                    </span>
+                  </div>
+
+                  <div class="zone" id="zoneFilters" data-state="idle">
+                    <div class="zone__head">
+                      <span class="zone__dot"></span>
+                      <span class="mono">Filters</span>
+                      <span class="zone__meta meta">In the sidebar</span>
+                    </div>
+                    <div class="zone__body">
+                      <p class="mock-label" id="filterLabel"></p>
+                      <div class="mock-field" id="searchMock" data-on="false">
+                        <span id="typed"></span><span class="caret xp-loop"></span><span class="placeholder" id="placeholder"></span>
+                      </div>
+                      <ul class="chips" id="chips"></ul>
+                      <div class="mock-button mock-button--end" id="importMock" data-on="false"></div>
+                    </div>
+                  </div>
+
+                  <div class="connector" id="connectorSheet" data-reached="false" data-active="false">
+                    <span class="connector__track">
+                      <span class="connector__line"></span>
+                      <span class="connector__line connector__line--fill"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__packet xp-loop"></span>
+                      <span class="connector__tip"></span>
+                    </span>
+                  </div>
+
+                  <div class="zone" id="zoneSheet" data-state="idle">
+                    <div class="zone__head">
+                      <span class="zone__dot"></span>
+                      <span class="mono">Your sheet</span>
+                      <span class="zone__meta meta xp-swap" id="sheetMeta" data-on="false" style="--xp-delay: 700ms">
+                        <span>No rows yet</span>
+                        <span><b id="count">0</b> <span id="unit"></span></span>
+                      </span>
+                    </div>
+                    <div class="zone__body zone__body--flush">
+                      <div class="sheet">
+                        <div class="sheet__row sheet__row--letters"><span></span><span>A</span><span>B</span><span>C</span></div>
+                        <div id="sheetRows"></div>
+                        <div class="sheet__tabs">
+                          <span class="sheet__tab">Sheet1</span>
+                          <span class="sheet__tab sheet__tab--new xp-at-2" id="newTab" style="--xp-delay: 500ms"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <ol class="wl-steps" id="steps" aria-label="How it works">
+        <li>
+          <button type="button" class="wl-step" data-step-index="0">
+            <span class="wl-step__bar"></span>
+            <span class="wl-step__num">01</span>
+            <span class="wl-step__title"></span>
+            <span class="wl-step__text"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="wl-step" data-step-index="1">
+            <span class="wl-step__bar"></span>
+            <span class="wl-step__num">02</span>
+            <span class="wl-step__title"></span>
+            <span class="wl-step__text"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="wl-step" data-step-index="2">
+            <span class="wl-step__bar"></span>
+            <span class="wl-step__num">03</span>
+            <span class="wl-step__title"></span>
+            <span class="wl-step__text"></span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="wl-actions">
+        <p id="fine">Sign-in opens in a new tab. Imports use your plan's included jobs and signals first.</p>
+        <button type="button" class="primary" id="start">
+          <span id="startLabel">Continue to sign in</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        /**
+         * The two imports, each with its own picture. The companies and jobs
+         * are made up, the ones the dashboard's explainers use. Columns and
+         * tab names are the ones the add-on writes.
+         */
+        var SIGN_IN_STEP = {
+          title: 'Sign in once',
+          description: 'Connect your Jobo account in a new tab. There is no API key to copy or paste.'
+        };
+        var PRODUCTS = {
+          jobs: {
+            tone: 'tide',
+            stageTitle: 'How importing jobs works',
+            stageLabel: 'Animation: you sign in with your Jobo account. In the sidebar you search for data engineer ' +
+              'jobs in Berlin that are remote, and press Import. The matching jobs are written as rows to a new ' +
+              'tab called Jobo Jobs.',
+            steps: [
+              SIGN_IN_STEP,
+              {
+                title: 'Choose the jobs you want',
+                description: 'Search by title or keyword, then narrow by location, company, skills, work model and more.'
+              },
+              {
+                title: 'Import into a new tab',
+                description: 'One row per job: title, company, location, salary, date posted and the link to apply.'
+              }
+            ],
+            filterLabel: 'Search',
+            placeholder: 'e.g. rust engineer',
+            typed: 'data engineer',
+            chips: [['location', 'Berlin'], ['work model', 'Remote']],
+            action: 'Import',
+            tab: 'Jobo Jobs',
+            unit: 'jobs',
+            count: 25,
+            columns: ['Title', 'Company', 'Location'],
+            rows: [
+              ['Data Engineer', 'Lumen Robotics', 'Berlin'],
+              ['Senior Data Engineer', 'Northwind Health', 'Berlin'],
+              ['Analytics Engineer', 'Harbor Freightways', 'Berlin'],
+              ['Data Platform Engineer', 'Lumen Robotics', 'Berlin'],
+              ['Staff Data Engineer', 'Northwind Health', 'Berlin']
+            ]
+          },
+          signals: {
+            tone: 'ember',
+            stageTitle: 'How importing hiring signals works',
+            stageLabel: 'Animation: you sign in with your Jobo account. In the sidebar you enter a company website ' +
+              'domain, choose the hiring surge signal type and Germany, and press Import signals. The signals are ' +
+              'written as rows to a new tab called Jobo Signals.',
+            steps: [
+              SIGN_IN_STEP,
+              {
+                title: 'Choose who to watch',
+                description: 'Paste company website domains, or pick signal types, countries, company sizes and functions.'
+              },
+              {
+                title: 'Import the signals',
+                description: 'One row per change in a company\u2019s hiring: a surge, a new country, a leadership search.'
+              }
+            ],
+            filterLabel: 'Companies',
+            placeholder: 'Website domains',
+            typed: 'lumenrobotics.com',
+            chips: [['signal', 'Hiring surge'], ['country', 'Germany']],
+            action: 'Import signals',
+            tab: 'Jobo Signals',
+            unit: 'signals',
+            count: 12,
+            columns: ['Company', 'Signal', 'Strength'],
+            rows: [
+              ['Lumen Robotics', 'Hiring surge', '86'],
+              ['Northwind Health', 'New country', '74'],
+              ['Harbor Freightways', 'Leadership hire', '71'],
+              ['Lumen Robotics', 'New technology', '63'],
+              ['Northwind Health', 'New function', '58']
+            ]
+          }
+        };
+        var STEP_COUNT = 3;
+
+        function el(id) { return document.getElementById(id); }
+        function setOn(id, on) { el(id).setAttribute('data-on', on ? 'true' : 'false'); }
+
+        var reducedMotion = typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        /** The view the sidebar under this dialog is on. */
+        var OPENED_ON = document.body.getAttribute('data-view') === 'signals' ? 'signals' : 'jobs';
+        var product = OPENED_ON;
+        // Someone who is connected already opened this from the sidebar to see
+        // it again: there is no sign-in ahead of them.
+        if (document.body.getAttribute('data-connected') === 'true') {
+          el('startLabel').textContent = 'Start importing';
+          el('fine').textContent = 'Imports use your plan\'s included jobs and signals first.';
+        }
+
+        // ── The loop ─────────────────────────────────────────────────────────
+        // It keeps no clock of its own. The progress bar of the step on show is
+        // a CSS animation, and the step ends when that animation does, so
+        // holding the bar holds the loop and the two cannot drift apart.
+        var step = 0;
+        /** Changes whenever a step starts, the same one again included, so its bar starts over. */
+        var run = 0;
+        var pausedByUser = false;
+        var engaged = false;
+        var tabHidden = false;
+
+        /** False while the loop waits on the step on show. */
+        function advancing() {
+          return !reducedMotion && !pausedByUser && !engaged && !tabHidden;
+        }
+
+        // ── Moments inside a step ────────────────────────────────────────────
+        var beats = [];
+        var typing = 0;
+        var counting = 0;
+
+        function after(ms, fn) { beats.push(setTimeout(fn, ms)); }
+
+        function clearBeats() {
+          beats.forEach(clearTimeout);
+          beats = [];
+          clearInterval(typing);
+          cancelAnimationFrame(counting);
+        }
+
+        function setConnected(connected) {
+          setOn('accountBadge', connected);
+          setOn('accountRow', connected);
+          setOn('accountNote', connected);
+          el('connectorFilters').setAttribute('data-reached', connected ? 'true' : 'false');
+        }
+
+        function zoneState(at) {
+          if (step === at) return 'active';
+          return step > at ? 'done' : 'idle';
+        }
+
+        /** Puts the diagram on the step on show, and starts the moments that happen inside it. */
+        function applyStep() {
+          clearBeats();
+          var p = PRODUCTS[product];
+          el('diagram').setAttribute('data-step', String(step));
+          el('stepNow').textContent = '0' + (step + 1);
+          ['zoneAccount', 'zoneFilters', 'zoneSheet'].forEach(function (id, at) {
+            el(id).setAttribute('data-state', zoneState(at));
+          });
+
+          // 1. The button is pressed, and the account connects after a beat.
+          setOn('signInMock', false);
+          setConnected(step > 0 || reducedMotion);
+          if (step === 0 && !reducedMotion) {
+            after(800, function () { setOn('signInMock', true); });
+            after(1700, function () {
+              setOn('signInMock', false);
+              setConnected(true);
+            });
+          }
+          el('connectorFilters').setAttribute('data-active', step >= 1 ? 'true' : 'false');
+
+          // 2. The filter is typed, as it would be in the sidebar.
+          var typed = el('typed');
+          setOn('searchMock', step === 1);
+          if (step < 1) {
+            typed.textContent = '';
+          } else if (step > 1 || reducedMotion) {
+            typed.textContent = p.typed;
+          } else {
+            typed.textContent = '';
+            after(350, function () {
+              var shown = 0;
+              typing = setInterval(function () {
+                shown += 1;
+                typed.textContent = p.typed.slice(0, shown);
+                if (shown >= p.typed.length) clearInterval(typing);
+              }, 70);
+            });
+          }
+
+          // 3. Import is pressed, and the rows arrive in the sheet.
+          var count = el('count');
+          setOn('importMock', false);
+          setOn('sheetMeta', step >= 2);
+          el('connectorSheet').setAttribute('data-reached', step >= 2 ? 'true' : 'false');
+          el('connectorSheet').setAttribute('data-active', step >= 2 ? 'true' : 'false');
+          if (step < 2) {
+            count.textContent = '0';
+          } else if (reducedMotion) {
+            count.textContent = String(p.count);
+          } else {
+            count.textContent = '0';
+            setOn('importMock', true);
+            after(900, function () {
+              setOn('importMock', false);
+              var started = performance.now();
+              var tick = function (now) {
+                var progress = Math.min((now - started) / 1400, 1);
+                count.textContent = String(Math.round(p.count * (1 - Math.pow(1 - progress, 3))));
+                counting = progress < 1 ? requestAnimationFrame(tick) : 0;
+              };
+              counting = requestAnimationFrame(tick);
+            });
+          }
+        }
+
+        /** Draws the steps' bars: played, playing or not reached yet. */
+        function renderProgress() {
+          Array.prototype.forEach.call(document.querySelectorAll('.wl-step'), function (button, index) {
+            var bar = button.querySelector('.wl-step__bar');
+            bar.textContent = '';
+            if (index === step) button.setAttribute('aria-current', 'step');
+            else button.removeAttribute('aria-current');
+            if (index > step) return;
+
+            var fill = document.createElement('span');
+            fill.className = 'wl-step__fill';
+            if (index === step && !reducedMotion) {
+              // A new element each time, so the animation starts over.
+              var mine = run;
+              fill.className += ' wl-step__fill--playing' + (advancing() ? '' : ' wl-step__fill--held');
+              // Only the bar on screen moves the loop on: one replaced in the
+              // frame it finished can still report its end afterwards.
+              fill.addEventListener('animationend', function () {
+                if (mine === run) go((step + 1) % STEP_COUNT);
+              });
+            }
+            bar.appendChild(fill);
+          });
+        }
+
+        function go(index) {
+          step = index;
+          run += 1;
+          applyStep();
+          renderProgress();
+        }
+
+        /** Holds or releases the bar on show, after anything that can make the loop wait. */
+        function syncHold() {
+          var fill = document.querySelector('.wl-step__fill--playing');
+          if (fill) fill.classList.toggle('wl-step__fill--held', !advancing());
+          // Only Pause is the reader asking for stillness, so only Pause stops
+          // the diagram's own motion and the field's drift.
+          el('diagram').setAttribute('data-playing', pausedByUser ? 'false' : 'true');
+          el('field').classList.toggle('is-live', !pausedByUser);
+          var pause = el('pause');
+          var label = pausedByUser ? 'Play animation' : 'Pause animation';
+          pause.setAttribute('aria-pressed', pausedByUser ? 'true' : 'false');
+          pause.setAttribute('aria-label', label);
+          pause.setAttribute('title', label);
+        }
+
+        // ── The picture of one import ────────────────────────────────────────
+
+        function cell(text, delay) {
+          var span = document.createElement('span');
+          var inner = document.createElement('b');
+          inner.className = 'xp-at-2';
+          inner.style.setProperty('--xp-delay', delay + 'ms');
+          inner.textContent = text;
+          span.appendChild(inner);
+          return span;
+        }
+
+        function sheetRow(number, values, delay, head) {
+          var row = document.createElement('div');
+          row.className = 'sheet__row' + (head ? ' sheet__row--head' : '');
+          var num = document.createElement('span');
+          num.className = 'sheet__num';
+          num.textContent = String(number);
+          row.appendChild(num);
+          values.forEach(function (value) { row.appendChild(cell(value, delay)); });
+          return row;
+        }
+
+        function renderProduct() {
+          var p = PRODUCTS[product];
+          el('stageTitle').textContent = p.stageTitle;
+          el('stageLabel').textContent = p.stageLabel;
+          el('filterLabel').textContent = p.filterLabel;
+          el('placeholder').textContent = p.placeholder;
+          el('importMock').textContent = p.action;
+          el('newTab').textContent = p.tab;
+          el('unit').textContent = p.unit;
+
+          var chips = el('chips');
+          chips.textContent = '';
+          p.chips.forEach(function (chip, index) {
+            var item = document.createElement('li');
+            item.className = 'chip xp-at-1';
+            item.style.setProperty('--xp-delay', (1500 + index * 260) + 'ms');
+            var name = document.createElement('span');
+            name.textContent = chip[0];
+            item.appendChild(name);
+            item.appendChild(document.createTextNode(chip[1]));
+            chips.appendChild(item);
+          });
+
+          // The header row lands first, then a row at a time.
+          var rows = el('sheetRows');
+          rows.textContent = '';
+          rows.appendChild(sheetRow(1, p.columns, 900, true));
+          p.rows.forEach(function (values, index) {
+            rows.appendChild(sheetRow(index + 2, values, 1150 + index * 240, false));
+          });
+
+          Array.prototype.forEach.call(document.querySelectorAll('.wl-step'), function (button, index) {
+            button.querySelector('.wl-step__title').textContent = p.steps[index].title;
+            button.querySelector('.wl-step__text').textContent = p.steps[index].description;
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.wl-tab'), function (tab) {
+            tab.setAttribute('aria-pressed', tab.getAttribute('data-product') === product ? 'true' : 'false');
+          });
+        }
+
+        /** The new palette fades in over the old one, which is removed once it is covered. */
+        function fadeTone(tone) {
+          var layers = el('layers');
+          var next = document.createElement('span');
+          next.className = 'field__bg tone-' + tone + ' is-entering';
+          layers.appendChild(next);
+          void next.offsetWidth;
+          next.classList.remove('is-entering');
+          setTimeout(function () {
+            while (layers.firstChild && layers.firstChild !== next) layers.removeChild(layers.firstChild);
+          }, reducedMotion ? 0 : 750);
+        }
+
+        /** A new picture arrives the way the first one did. */
+        function settle() {
+          var frame = el('settle');
+          frame.classList.remove('is-settling');
+          void frame.offsetWidth;
+          frame.classList.add('is-settling');
+        }
+
+        function showProduct(id) {
+          if (id === product || !PRODUCTS[id]) return;
+          product = id;
+          renderProduct();
+          fadeTone(PRODUCTS[id].tone);
+          settle();
+          // A new picture starts from its first step. With reduced motion
+          // nothing plays, so it opens on the last one, where it is complete.
+          go(reducedMotion ? STEP_COUNT - 1 : 0);
+        }
+
+        // ── The window leans toward the mouse ────────────────────────────────
+        // The dashboard's tilt (composables/usePointerTilt): the scene tips a
+        // degree or two and the field behind it moves the other way, so the two
+        // read as separate layers. Nothing is transformed at rest, which keeps
+        // the text sharp. Touch and pen are ignored, and so is everyone who
+        // asked for less motion.
+        (function () {
+          if (reducedMotion) return;
+          var root = el('field');
+          var scene = el('scene');
+          var layers = el('layers');
+          var MAX_TILT_DEG = 1.6;
+          var FIELD_SHIFT_PX = 14;
+          var EASE = 0.1;
+          var bounds = null;
+          var targetX = 0, targetY = 0, x = 0, y = 0, frame = 0;
+
+          function paint() {
+            var atRest = x === 0 && y === 0;
+            scene.style.transform = atRest
+              ? ''
+              : 'perspective(1400px) rotateX(' + (-y * MAX_TILT_DEG).toFixed(3) + 'deg) rotateY(' + (x * MAX_TILT_DEG).toFixed(3) + 'deg)';
+            layers.style.translate = atRest
+              ? ''
+              : (-x * FIELD_SHIFT_PX).toFixed(2) + 'px ' + (-y * FIELD_SHIFT_PX * 0.7).toFixed(2) + 'px';
+          }
+
+          function ease() {
+            x += (targetX - x) * EASE;
+            y += (targetY - y) * EASE;
+            var arrived = Math.abs(targetX - x) < 0.002 && Math.abs(targetY - y) < 0.002;
+            if (arrived) {
+              x = targetX;
+              y = targetY;
+            }
+            paint();
+            frame = arrived ? 0 : requestAnimationFrame(ease);
+          }
+
+          function aim(toX, toY) {
+            targetX = toX;
+            targetY = toY;
+            if (!frame) frame = requestAnimationFrame(ease);
+          }
+
+          root.addEventListener('pointerenter', function () { bounds = root.getBoundingClientRect(); });
+          root.addEventListener('pointermove', function (event) {
+            if (event.pointerType !== 'mouse' || !bounds) return;
+            aim(
+              ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+              ((event.clientY - bounds.top) / bounds.height) * 2 - 1
+            );
+          });
+          root.addEventListener('pointerleave', function () {
+            bounds = null;
+            aim(0, 0);
+          });
+        })();
+
+        // ── Controls ─────────────────────────────────────────────────────────
+
+        Array.prototype.forEach.call(document.querySelectorAll('.wl-tab'), function (tab) {
+          tab.addEventListener('click', function () { showProduct(tab.getAttribute('data-product')); });
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.wl-step'), function (button) {
+          button.addEventListener('click', function () { go(Number(button.getAttribute('data-step-index'))); });
+        });
+
+        // The loop waits while the reader's pointer or focus is on the steps.
+        var steps = el('steps');
+        function engage(on) {
+          return function () {
+            engaged = on;
+            syncHold();
+          };
+        }
+        steps.addEventListener('mouseenter', engage(true));
+        steps.addEventListener('mouseleave', engage(false));
+        steps.addEventListener('focusin', engage(true));
+        steps.addEventListener('focusout', engage(false));
+
+        el('pause').addEventListener('click', function () {
+          pausedByUser = !pausedByUser;
+          syncHold();
+        });
+
+        document.addEventListener('visibilitychange', function () {
+          tabHidden = document.visibilityState === 'hidden';
+          syncHold();
+        });
+
+        // The sidebar is already open under this dialog. Closing the dialog is
+        // all it takes, unless the other import was picked here: then the
+        // sidebar is reopened on that one first.
+        el('start').addEventListener('click', function () {
+          var script = window.google && window.google.script;
+          if (!script) return;
+          var close = function () { script.host.close(); };
+          if (product === OPENED_ON) {
+            close();
+            return;
+          }
+          this.disabled = true;
+          script.run
+            .withSuccessHandler(close)
+            .withFailureHandler(close)[product === 'signals' ? 'showSignalsSidebar' : 'showSidebar']();
+        });
+
+        el('layers').firstElementChild.className = 'field__bg tone-' + PRODUCTS[product].tone;
+        renderProduct();
+        go(reducedMotion ? STEP_COUNT - 1 : 0);
+      })();
+    </script>
+  </body>
+</html>
