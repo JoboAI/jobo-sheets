@@ -273,6 +273,7 @@ describe("importJobs", () => {
       excludeIndustries: ["Staffing"],
       companyCategories: ["saas"],
       excludeCompanyCategories: ["agency"],
+      agencyJobs: "false",
       jobCategories: ["Healthcare"],
       excludeJobCategories: ["Sales"],
       jobSubcategories: ["Nursing"],
@@ -305,6 +306,7 @@ describe("importJobs", () => {
       companies: { include: ["id-1", "id-2", "acme.com"], exclude: ["FedEx, Inc."] },
       industries: { include: ["Hospitals"], exclude: ["Staffing"] },
       company_categories: { include: ["saas"], exclude: ["agency"] },
+      company_is_agency: false,
       job_categories: { include: ["Healthcare"], exclude: ["Sales"] },
       job_subcategories: { include: ["Nursing"], exclude: ["Midwifery"] },
       occupation_ids: { include: ["esco:abc"], exclude: ["jobo:backend-developer"] },
@@ -2061,6 +2063,9 @@ describe("picker options", () => {
     assert.deepEqual(filters.occupation_ids, ["esco:abc"]);
     assert.equal(filters.search_description, undefined, "true is the default and is not sent");
     assert.equal(filters.sort, "relevance");
+    assert.equal(filters.company_is_agency, undefined);
+    assert.equal(toSearchFilters({ agencyJobs: "" }).company_is_agency, undefined);
+    assert.equal(toSearchFilters({ agencyJobs: "true" }).company_is_agency, true);
   });
 });
 

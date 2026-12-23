@@ -1049,6 +1049,7 @@ export const SHEETS_SUPPORTED_FILTER_KEYS: readonly string[] = [
   "exclude_industries",
   "company_categories",
   "exclude_company_categories",
+  "company_is_agency",
   "job_categories",
   "exclude_job_categories",
   "job_subcategories",
@@ -1080,6 +1081,8 @@ export interface ImportRequest {
   excludeIndustries?: string[];
   companyCategories?: string[];
   excludeCompanyCategories?: string[];
+  /** "false" leaves out staffing-agency jobs, "true" imports only theirs, "" is no filter. */
+  agencyJobs?: string;
   jobCategories?: string[];
   excludeJobCategories?: string[];
   jobSubcategories?: string[];
@@ -1119,6 +1122,7 @@ export function toSearchFilters(req: ImportRequest): JobSearchFilters {
     exclude_industries: req.excludeIndustries,
     company_categories: req.companyCategories,
     exclude_company_categories: req.excludeCompanyCategories,
+    company_is_agency: req.agencyJobs === "true" ? true : req.agencyJobs === "false" ? false : undefined,
     job_categories: req.jobCategories,
     exclude_job_categories: req.excludeJobCategories,
     job_subcategories: req.jobSubcategories,

@@ -385,6 +385,12 @@
         <div id="jobSubcategories"></div>
         <label id="companyCategoriesLabel">Company categories</label>
         <div id="companyCategories"></div>
+        <label for="agencyJobs">Staffing agency jobs</label>
+        <select id="agencyJobs">
+          <option value="">Include</option>
+          <option value="false">Leave out</option>
+          <option value="true">Only agency jobs</option>
+        </select>
         <label id="languagesLabel">Description languages</label>
         <div id="languages"></div>
         <label for="postedAfter">Posted after</label>
@@ -1065,6 +1071,7 @@
           excludeJobSubcategories: chipValues('excludeJobSubcategories'),
           companyCategories: chipValues('companyCategories'),
           excludeCompanyCategories: chipValues('excludeCompanyCategories'),
+          agencyJobs: el('agencyJobs').value,
           languages: chipValues('languages'),
           workModels: checked('workModels'),
           employmentTypes: checked('employmentTypes'),
