@@ -67,7 +67,7 @@ minutes), and the message says how many were written and that the import stopped
 
 ## Filters
 
-The sidebar covers connector-core's `JOB_SEARCH_FILTERS` (pinned `0.9.0`) except `posted_before`,
+The sidebar covers connector-core's `JOB_SEARCH_FILTERS` (pinned `0.10.0`) except `posted_before`,
 `discovered_after`, `discovered_before` (a one-shot import has no use for those windows) and
 `description_format` (no description column). `SHEETS_SUPPORTED_FILTER_KEYS` plus the drift-guard test in
 `Code.test.ts` keep that list honest.
