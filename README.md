@@ -4,7 +4,9 @@ Google Sheets add-on that imports filtered Jobo job data, and the hiring signals
 the active spreadsheet. Two menu items under **Extensions**: **Import jobs…** and **Import hiring signals…**.
 
 Install it from the [Google Workspace Marketplace](https://workspace.google.com/marketplace/app/career_site_jobs_for_sheets_%E2%80%93_jobo/100126343708), where it is listed as
-Career Site Jobs for Sheets™ – Jobo. One-minute walkthrough: [youtu.be/EEBTnPnTq9g](https://youtu.be/EEBTnPnTq9g).
+Career Site Jobs for Sheets™ – Jobo. Two videos show it step by step:
+[track company job openings](https://youtu.be/1V-B7Bcoqwg) and
+[enrich a list of company websites](https://youtu.be/8BGWrI0rEko).
 
 Full setup and filter docs: [jobo.world/docs/connectors/google-sheets](https://jobo.world/docs/connectors/google-sheets).
 
