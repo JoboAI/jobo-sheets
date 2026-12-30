@@ -139,7 +139,7 @@ columns. A signal type the core does not know is written with its type in words.
   exception is more than 100 domains: the chunks are read one after another, so stopping early can leave a
   later chunk's signals behind, and the first message is shown.
 - **Failures** (`describeSignalsFailure()`): 402 (nothing charged for that page), 403
-  `account_key_required`, 404 `not_available_in_sandbox`, 429 (with the rate limits without a subscription),
+  `account_key_required`, 429 (with the rate limits without a subscription),
   and a 400's first validation message.
 
 Each signal costs ten times a job; see the [guide](https://jobo.world/docs/guides/hiring-signals).
@@ -216,8 +216,7 @@ the time budget, which failures are retried, and a failed later page keeping the
 The signals import is covered the same way: domain cleaning, the query (chunks of 100 sharing one cap,
 cursor paging), the rows and their plain-text columns, both "only new" modes, the result message and each
 error message. They also check the built `dist/` (the manifest and its three scopes, the shared UI inlined
-verbatim, and the sidebar's one scriptlet). Everything else needs a real deployment and a live key: a
-`jbe_test_` key cannot read signals.
+verbatim, and the sidebar's one scriptlet). Everything else needs a real deployment and a live key.
 
 Not proven outside the fakes: `HtmlService.createTemplateFromFile` evaluating the whole sidebar with the
 inlined combobox; `setNumberFormat("@")` keeping a seven-decimal `created_at` exactly as text;

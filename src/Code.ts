@@ -433,7 +433,7 @@ export function saveApiKey(key: string): { ok: boolean; message: string } {
     return {
       ok: false,
       message:
-        "That does not look like a Jobo API key. Keys start with jbe_live_ or jbe_test_ and are 74 characters long.",
+        "That does not look like a Jobo API key. Keys start with jbe_live_ and are 74 characters long.",
     };
   }
   const properties = PropertiesService.getUserProperties();
